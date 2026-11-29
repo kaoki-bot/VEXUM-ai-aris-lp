@@ -2,6 +2,9 @@
   // 送信先。サーバー側でメールもSlackも未設定（503 not_configured）のときは、メールソフトで contact@vexum-ai.com 宛ての下書きを開く
   const ENDPOINT = '/api/inquiry';
   const TO = 'contact@vexum-ai.com';
+  const TEL = '06-7713-1726';
+  const CONTACT = `${TO} または ${TEL}`; // エラー時に案内する連絡先
+  const D = window.ARIS;
 
   // 問い合わせ項目（参考LPの項目に合わせてここを差し替える）
   const FIELDS = [
@@ -11,7 +14,7 @@
     { name: 'email', label: 'メールアドレス', type: 'email', req: true, ac: 'email', ph: 'example@company.co.jp', half: true },
     { name: 'tel', label: '電話番号', type: 'tel', req: true, ac: 'tel', ph: '03-1234-5678', half: true },
     { name: 'preferred', label: 'ご希望日時', type: 'when', req: false, only: { type: '無料AI診断' } },
-    { name: 'issues', label: '今 一番困っていること', type: 'select', req: false, options: ['売上', '人手不足・採用', '属人化', '残業・固定費', '何から始めるか', 'AIが定着しない'] },
+    { name: 'issues', label: '今 一番困っていること', type: 'select', req: false, options: D.issues }, // 「悩みから探す」と同じ値（data.js の ARIS.worryGuide の k）
   ];
 
   const form = document.getElementById('contact');
@@ -27,7 +30,7 @@
     const id = 'cf-' + f.name;
     if (f.type === 'chips' || f.type === 'radio') {
       const t = f.multi ? 'checkbox' : 'radio';
-      return `<div class="cf" data-f="${f.name}"><span class="lb" id="${id}-l">${esc(f.label)}${badge(f)}</span><div class="chips" role="${t === 'radio' ? 'radiogroup' : 'group'}" aria-labelledby="${id}-l">${f.options.map(o => `<label><input type="${t}" name="${f.name}" value="${esc(o)}"${f.def === o ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div><p class="err" id="${id}-err">選んでください</p></div>`;
+      return `<div class="cf" data-f="${f.name}"><span class="lb" id="${id}-l">${esc(f.label)}${badge(f)}</span><div class="chips" role="${t === 'radio' ? 'radiogroup' : 'group'}" aria-labelledby="${id}-l" aria-describedby="${id}-err">${f.options.map(o => `<label><input type="${t}" name="${f.name}" value="${esc(o)}"${f.def === o ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div><p class="err" id="${id}-err">選んでください</p></div>`;
     }
     if (f.type === 'when') {
       const opt = (n, a, ph) => `<select name="${f.name}_${n}" aria-label="ご希望の${ph}"><option value="">${ph}</option>${a.map(x => `<option>${x}</option>`).join('')}</select>`;
@@ -92,7 +95,7 @@
       const j = await r.json().catch(() => ({}));
       if (j.error === 'not_configured') {
         // メールソフトが無い環境では何も起きないので、先に連絡先を出しておく
-        status.textContent = `メールソフトで送信内容の下書きを開きます。開かない場合は ${TO} または 06-7713-1726 までご連絡ください。`;
+        status.textContent = `メールソフトで送信内容の下書きを開きます。開かない場合は ${CONTACT} までご連絡ください。`;
         status.hidden = false;
         location.href = `mailto:${TO}?subject=${encodeURIComponent(`【ARIS LP】${v.type}：${v.company}`)}&body=${encodeURIComponent(body)}`;
         send.disabled = false; send.innerHTML = label; return;
@@ -103,7 +106,7 @@
       form.scrollIntoView({ block: 'center' });
       const h = done.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     } catch {
-      status.textContent = `送信できませんでした。時間をおいて再度お試しいただくか、${TO} または 06-7713-1726 までご連絡ください。`;
+      status.textContent = `送信できませんでした。時間をおいて再度お試しいただくか、${CONTACT} までご連絡ください。`;
       status.hidden = false;
       send.disabled = false; send.innerHTML = label;
     }
