@@ -23,6 +23,8 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.cdone h2:focus{outline:none}
 body{font-family:var(--jp);color:var(--navy);background:var(--ink);line-height:1.8;font-feature-settings:"palt";overflow-x:hidden}
 img{max-width:100%;height:auto;display:block}
 a{color:inherit}
