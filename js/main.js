@@ -155,7 +155,7 @@
     const show = i => {
       const k = D.cando[i];
       $$('.kc', kb).forEach(b => b.setAttribute('aria-pressed', b.dataset.i == i));
-      $('.say', out).innerHTML = `<h4>${esc(k.h)}</h4><p>${esc(k.p)}</p>`;
+      $('.say', out).innerHTML = `<h3>${esc(k.h)}</h3><p>${esc(k.p)}</p>`;
       const scr = $('.screen', out); scr.innerHTML = '';
       clearTimeout(typer);
       let j = 0;
@@ -180,10 +180,12 @@
   const tabs = $('#case-tabs'), stage = $('#case-stage');
   function renderCase(i) {
     const c = D.cases[i];
-    $$('.case-tab', tabs).forEach(t => t.setAttribute('aria-selected', t.dataset.i == i));
+    // ARIA のタブ：選択中のタブだけ Tab キーで止まり、パネルは選択中のタブを名前にする
+    $$('.case-tab', tabs).forEach(t => { const on = t.dataset.i == i; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+    stage.setAttribute('aria-labelledby', 'case-tab-' + i);
     const ratio = c.time ? c.time.ratio : null;
     stage.innerHTML = `
-    <article class="case-card" aria-live="polite">
+    <article class="case-card">
       <div class="case-head">
         <div><span class="tag">${esc(c.tag)}</span><span class="cl">${esc(c.task)}</span>
           <h3>${esc(c.title)}</h3></div>
@@ -221,12 +223,15 @@
     requestAnimationFrame(f);
   }
   if (tabs) {
-    tabs.innerHTML = D.cases.map((c, i) => `<button class="case-tab" role="tab" aria-selected="${i === 0}" data-i="${i}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(c.short)}<span class="c">${esc(c.tag)}</span></span></button>`).join('');
+    tabs.innerHTML = D.cases.map((c, i) => `<button class="case-tab" role="tab" id="case-tab-${i}" aria-controls="case-stage" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-i="${i}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(c.short)}<span class="c">${esc(c.tag)}</span></span></button>`).join('');
+    stage.setAttribute('role', 'tabpanel');
+    stage.setAttribute('aria-labelledby', 'case-tab-0');
     tabs.addEventListener('click', e => { const t = e.target.closest('.case-tab'); if (t) renderCase(+t.dataset.i); });
     tabs.addEventListener('keydown', e => {
-      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
       const cur = $$('.case-tab', tabs).findIndex(t => t.getAttribute('aria-selected') === 'true');
-      const n = (cur + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + D.cases.length) % D.cases.length;
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? D.cases.length - 1
+        : (cur + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + D.cases.length) % D.cases.length;
       renderCase(n); $$('.case-tab', tabs)[n].focus(); e.preventDefault();
     });
     let started = false;
@@ -251,7 +256,8 @@
       const b = e.target.closest('button'); if (!b) return;
       $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
       const c = b.dataset.cat;
-      $$('.tile', plane).forEach(t => t.classList.toggle('dim', c !== 'all' && t.dataset.cat !== c));
+      // 絞り込みで薄くなったタイルは Tab キーで止まらないようにし、戻ったら元に戻す
+      $$('.tile', plane).forEach(t => { const dim = c !== 'all' && t.dataset.cat !== c; t.classList.toggle('dim', dim); if (dim) t.tabIndex = -1; else t.removeAttribute('tabindex'); });
       const first = D.domains.findIndex(d => c === 'all' || d.cat === c); renderDomain(first);
     });
     renderDomain(0);
@@ -270,7 +276,7 @@
   /* ---------------- 10. 数字 ---------------- */
   $$('.num .v b').forEach(el => { const o = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { countUp(el); o.disconnect(); } }), { threshold: .6 }); o.observe(el); });
   const belt = $('#belt');
-  if (belt) { const L = [['sharefull','シェアフル'],['memoryd','メモリード'],['macnica','マクニカ'],['human-resocia','ヒューマンリソシア'],['roxx','ROXX'],['acn','ACN'],['tryhard-japan','TryHard JAPAN'],['resol','リソルグループ'],['cyberstep','CyberStep'],['yokucio','YOKUCIO GROUP'],['plage','PLAGE']]; const row = hid => L.map(([n, a]) => `<div class="logo"${hid ? ' aria-hidden="true"' : ''}><img src="assets/client-${n}.webp" alt="${hid ? '' : a}" loading="lazy"></div>`).join(''); belt.innerHTML = row(false) + row(true); }
+  if (belt) { const L = D.clients; const row = hid => L.map(([n, a]) => `<div class="logo"${hid ? ' aria-hidden="true"' : ''}><img src="assets/client-${n}.webp" alt="${hid ? '' : a}" loading="lazy"></div>`).join(''); belt.innerHTML = row(false) + row(true); }
 
   /* ---------------- reveal ---------------- */
   const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: .15 });
@@ -302,7 +308,7 @@
 
   /* ---------------- 仕掛け2: 追いかける申込ボタン ---------------- */
   const fab = $('#fab'), fabT = $('.fab-t', fab);
-  const FAB = { what: '常駐の相談をする', cando: 'この作業を任せたい', cases: 'うちの業務でも試したい', numbers: '無料AI診断を申し込む', worry: 'この悩みを相談する', domains: 'うちの組織図で探す', how: 'まずはAI診断から', plans: '月15万円から。見積もる', start: '無料AI診断を申し込む', company: '無料AI診断を申し込む' };
+  const FAB = D.fab;
   const fabSecs = Object.keys(FAB).map(k => document.getElementById(k)).filter(Boolean);
   let fabLabel = '';
   function drawFab() {
@@ -314,7 +320,7 @@
     fab.classList.toggle('show', show);
     let id = 'what';
     for (const el of fabSecs) if (el.getBoundingClientRect().top < vh() * .5) id = el.id;
-    const label = FAB[id] || '無料AI診断を申し込む';
+    const label = FAB[id] || D.fabDefault;
     if (label !== fabLabel) {
       fabLabel = label;
       fab.classList.add('swap');
@@ -337,14 +343,8 @@
   }
 
   /* ---------------- 仕掛け4: 悩みから探す → フォームへ ---------------- */
-  const WORRY = [
-    { k: '売上', s: '受注・来店を増やしたい', h: '商談のあとを速く、相手に合わせる。', do: ['商談メモから、次の連絡と見積のたたき台を作る', '問い合わせへの回答と引継ぎを準備する', '数字を毎月見て、効いた施策を広げる'], more: '#plans', moreT: '「攻め」の進め方を見る' },
-    { k: '人手不足・採用', s: '人が足りない、採れない', h: '手作業を人から外し、採用の文面は1人ずつ。', do: ['候補者の経歴に合わせたスカウト文を作る', '入力・照合をエージェントに任せ、人は確認だけに', '日程調整や連絡を自動でつなぐ'], more: '#cases', moreT: '採用スカウトの活用例を見る' },
-    { k: '属人化', s: 'あの人しか分からない', h: '人の頭の中を、手順とエージェントに移す。', do: ['業務のつながりを一枚の図にする', 'システムの変更からマニュアルの直し案を作る', '接客の録音から、スタッフ別の育成レポートを作る'], more: '#cases', moreT: 'マニュアル更新の活用例を見る' },
-    { k: '残業・固定費', s: '手作業に時間を取られている', h: '入力・照合・下書きを、人から外す。', do: ['届いたExcelを読み取り、システムへ登録・照合する', '録音から記録の下書きを作り、人は直すだけに', 'データを渡すだけで、報告スライドができる'], more: '#cases', moreT: '施設登録の活用例を見る' },
-    { k: '何から始めるか', s: 'AIを入れたいが手が付かない', h: 'まず組織図から、重い業務を見つける。', do: ['組織図から、誰が・何を・どこへ渡しているかを整理', '時間を食う所、待ち、打ち直しを見つける', '最初に変える業務を一つ決める'], more: '#domains', moreT: '20の業務領域から探す' },
-    { k: 'AIが定着しない', s: '入れたのに使われていない', h: '隣の席に常駐して、使えるまで伴走する。', do: ['現場で使い方を共有し、つまずく所をその場で直す', '人が確認する所と止め方を、手順として残す', '使いながらエージェントを更新し続ける'], more: '#how', moreT: '進め方を見る' },
-  ];
+  // 悩みの文言は data.js（ARIS.worryGuide）。k はフォームの選択肢（ARIS.issues）と同じ値
+  const WORRY = D.worryGuide;
   const wk = $('#worry-keys'), wo = $('#worry-out');
   if (wk) {
     wk.innerHTML = WORRY.map((w, i) => `<button class="wk" aria-pressed="false" data-i="${i}"><b>${esc(w.k)}</b><span>${esc(w.s)}</span></button>`).join('');
