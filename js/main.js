@@ -28,12 +28,13 @@
       cloud.appendChild(s); words.push(w);
     }
   }
-  let mx = 0, my = 0;
-  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+  let mx = 0, my = 0, dirty = true; // dirty: スクロール以外（マウス・リサイズ）でヒーローの描き直しが必要
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; dirty = true; }, { passive: true });
+  addEventListener('resize', () => { dirty = true; }, { passive: true });
 
   const dead = $('#dead'), qm = $('.qmark'), dots = $('.dots'), title = $('.title'), hint = $('.scroll-hint'), kick = $('.hero-kicker');
   function drawDead() {
-    if (!dead) return;
+    if (!dead || !cloud || !qm || !title) return;
     const p = prog(dead);
     // 0–.55: 言葉が手前へ流れる / .35–.6: ？ / .6–1: AI IS DEAD.
     const travel = p * 2900;
@@ -123,6 +124,7 @@
   /* ---------------- header / 温度計 ---------------- */
   const hdr = $('.hdr');
   function drawChrome() {
+    if (!hdr || !$('#blue') || !$('#final')) return;
     const blueTop = $('#blue').getBoundingClientRect().top;
     const burnP = +(burn && burn.dataset.p) || 0;
     const final = $('#final').getBoundingClientRect();
@@ -204,13 +206,16 @@
     const card = $('.case-card', stage), flip = $('.flip', card);
     const setF = f => { flip.classList.toggle('after', !!f); $$('.flip-toggle button', card).forEach(b => b.setAttribute('aria-pressed', b.dataset.f == f)); };
     $('.flip-toggle', card).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setF(+b.dataset.f); });
-    // 自動で「導入後」へめくる
-    setTimeout(() => { setF(1); const b2 = $('.b2', card); if (b2) b2.style.width = b2.dataset.w + '%'; }, RM ? 0 : 900);
+    // 自動で「導入後」へめくる（先に自分で切り替えたら、めくらない）
+    let flipT;
+    $('.flip-toggle', card).addEventListener('click', () => clearTimeout(flipT), { once: true });
+    flipT = setTimeout(() => { setF(1); const b2 = $('.b2', card); if (b2) b2.style.width = b2.dataset.w + '%'; }, RM ? 0 : 900);
     countUp($('.metric .v', card));
   }
   function countUp(el) {
-    const raw = el.dataset.to; const to = parseFloat(raw.replace(/,/g, ''));
-    if (isNaN(to) || RM) return;
+    const raw = el.dataset.to;
+    if (!/^[\d,]+(\.\d+)?$/.test(raw) || RM) return; // 「1人ずつ」のような数字以外を含む値は動かさない
+    const to = parseFloat(raw.replace(/,/g, ''));
     const dec = (raw.split('.')[1] || '').length, t0 = performance.now(), dur = 900;
     const f = t => { const k = ease(clamp((t - t0) / dur)); el.textContent = (to * k).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ','); if (k < 1) requestAnimationFrame(f); else el.textContent = raw; };
     requestAnimationFrame(f);
@@ -281,11 +286,12 @@
   const secs = dockLinks.map(a => document.getElementById(a.dataset.sec));
   let cur = '';
   function currentSec() {
-    let id = secs[0].id;
+    let id = secs[0] ? secs[0].id : '';
     for (const el of secs) if (el && el.getBoundingClientRect().top < vh() * .45) id = el.id;
     return id;
   }
   function drawDock(total, light) {
+    if (!dock || !dockFill) return;
     const id = currentSec(); cur = id;
     let passed = true;
     dockLinks.forEach(a => { const on = a.dataset.sec === id; if (on) passed = false; a.classList.toggle('on', on); a.classList.toggle('done', passed && !on); });
@@ -300,6 +306,7 @@
   const fabSecs = Object.keys(FAB).map(k => document.getElementById(k)).filter(Boolean);
   let fabLabel = '';
   function drawFab() {
+    if (!fab || !$('#contact') || !$('#worry') || !$('#worry-out')) return;
     const form = $('#contact').getBoundingClientRect();
     const wr = $('#worry').getBoundingClientRect();
     const inWorry = !$('#worry-out').hidden && wr.top < vh() * .6 && wr.bottom > vh() * .4;
@@ -360,15 +367,21 @@
   /* ---------------- loop ---------------- */
   let last = -1;
   function frame() {
-    const y = scrollY;
-    if (y !== last) {
-      last = y;
-      drawDead(); drawBurn(); drawChrome();
-      drawVT(mani, $('#vt-dead'));
-      drawVT($('#fullpower'), fp);
-    } else if (words.length && dead.getBoundingClientRect().bottom > 0) drawDead();
-    tickEmbers();
+    // 先に次のフレームを予約しておき、どこかで例外が出ても演出全体が止まらないようにする
     requestAnimationFrame(frame);
+    try {
+      const y = scrollY;
+      if (y !== last) {
+        last = y; dirty = false;
+        drawDead(); drawBurn(); drawChrome();
+        drawVT(mani, $('#vt-dead'));
+        drawVT($('#fullpower'), fp);
+      } else if (dirty) {
+        dirty = false;
+        if (words.length && dead && dead.getBoundingClientRect().bottom > 0) drawDead();
+      }
+      tickEmbers();
+    } catch (e) { console.error(e); }
   }
   requestAnimationFrame(frame);
 })();

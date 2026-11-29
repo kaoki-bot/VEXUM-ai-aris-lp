@@ -1,5 +1,5 @@
 {
-  // 送信先。決まったらここにURLを入れる（未設定のあいだは、メールソフトで contact@vexum-ai.com 宛ての下書きを開く）
+  // 送信先。サーバー側でメールもSlackも未設定（503 not_configured）のときは、メールソフトで contact@vexum-ai.com 宛ての下書きを開く
   const ENDPOINT = '/api/inquiry';
   const TO = 'contact@vexum-ai.com';
 
@@ -18,6 +18,8 @@
   const box = document.getElementById('cfields');
   const status = document.getElementById('cstatus');
   const send = document.getElementById('csend');
+  // api/inquiry.js と同じ式
+  const EMAIL = /^[^\s@"<>,;:()\\[\]]+@[^\s@"<>,;:()\\[\].]+(\.[^\s@"<>,;:()\\[\].]+)+$/;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const badge = f => f.req ? '<span class="req">必須</span>' : '<span class="opt">任意</span>';
 
@@ -25,7 +27,7 @@
     const id = 'cf-' + f.name;
     if (f.type === 'chips' || f.type === 'radio') {
       const t = f.multi ? 'checkbox' : 'radio';
-      return `<div class="cf" data-f="${f.name}"><span class="lb" id="${id}-l">${esc(f.label)}${badge(f)}</span><div class="chips" role="${t === 'radio' ? 'radiogroup' : 'group'}" aria-labelledby="${id}-l">${f.options.map(o => `<label><input type="${t}" name="${f.name}" value="${esc(o)}"${f.def === o ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div><p class="err">選んでください</p></div>`;
+      return `<div class="cf" data-f="${f.name}"><span class="lb" id="${id}-l">${esc(f.label)}${badge(f)}</span><div class="chips" role="${t === 'radio' ? 'radiogroup' : 'group'}" aria-labelledby="${id}-l">${f.options.map(o => `<label><input type="${t}" name="${f.name}" value="${esc(o)}"${f.def === o ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div><p class="err" id="${id}-err">選んでください</p></div>`;
     }
     if (f.type === 'when') {
       const opt = (n, a, ph) => `<select name="${f.name}_${n}" aria-label="ご希望の${ph}"><option value="">${ph}</option>${a.map(x => `<option>${x}</option>`).join('')}</select>`;
@@ -33,13 +35,13 @@
       return `<div class="cf when" data-f="${f.name}" data-only="${esc(JSON.stringify(f.only))}"><span class="lb">${esc(f.label)}${badge(f)}</span><div class="when-row">${opt('month', r(1, 12, '月'), '月')}${opt('day', r(1, 31, '日'), '日')}${opt('time', ['10:00〜12:00', '12:00〜14:00', '14:00〜16:00', '16:00〜18:00', '18:00以降'], '時間帯')}</div></div>`;
     }
     if (f.type === 'select') {
-      return `<div class="cf" data-f="${f.name}"><label for="${id}">${esc(f.label)}${badge(f)}</label><select id="${id}" name="${f.name}"${f.req ? ' required' : ''}><option value="">選んでください</option>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select><p class="err">選んでください</p></div>`;
+      return `<div class="cf" data-f="${f.name}"><label for="${id}">${esc(f.label)}${badge(f)}</label><select id="${id}" name="${f.name}" aria-describedby="${id}-err"${f.req ? ' required' : ''}><option value="">選んでください</option>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select><p class="err" id="${id}-err">選んでください</p></div>`;
     }
     const tag = f.type === 'textarea'
-      ? `<textarea id="${id}" name="${f.name}" placeholder="${esc(f.ph || '')}"${f.req ? ' required' : ''}></textarea>`
-      : `<input id="${id}" name="${f.name}" type="${f.type}" placeholder="${esc(f.ph || '')}" autocomplete="${f.ac || 'off'}"${f.req ? ' required' : ''}>`;
+      ? `<textarea id="${id}" name="${f.name}" aria-describedby="${id}-err" placeholder="${esc(f.ph || '')}"${f.req ? ' required' : ''}></textarea>`
+      : `<input id="${id}" name="${f.name}" type="${f.type}" aria-describedby="${id}-err" placeholder="${esc(f.ph || '')}" autocomplete="${f.ac || 'off'}"${f.req ? ' required' : ''}>`;
     const msg = f.type === 'email' ? 'メールアドレスの形式で入力してください' : '入力してください';
-    return `<div class="cf" data-f="${f.name}"><label for="${id}">${esc(f.label)}${badge(f)}</label>${tag}<p class="err">${msg}</p></div>`;
+    return `<div class="cf" data-f="${f.name}"><label for="${id}">${esc(f.label)}${badge(f)}</label>${tag}<p class="err" id="${id}-err">${msg}</p></div>`;
   };
   // 半幅の項目は2列にまとめる
   let out = '', buf = [];
@@ -66,37 +68,40 @@
       let ok = true;
       const v = values()[f.name];
       if (f.req && !v) ok = false;
-      if (ok && f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) ok = false;
+      if (ok && f.type === 'email' && v && (v.length > 254 || !EMAIL.test(v))) ok = false;
       el.classList.toggle('bad', !ok);
+      el.querySelectorAll('input,textarea,select').forEach(x => x.toggleAttribute('aria-invalid', !ok));
       if (!ok && !first) first = el.querySelector('input,textarea,select');
     });
     const agree = form.querySelector('[name=agree]');
     if (!agree.checked && !first) { status.textContent = 'プライバシーポリシーへの同意にチェックを入れてください。'; status.hidden = false; return agree; }
     return first;
   };
-  form.addEventListener('input', e => { const c = e.target.closest('.cf'); if (c) c.classList.remove('bad'); status.hidden = true; });
+  form.addEventListener('input', e => { const c = e.target.closest('.cf'); if (c) { c.classList.remove('bad'); c.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); } status.hidden = true; });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     status.hidden = true;
     const bad = check();
     if (bad) { bad.focus(); return; }
-    if (form.website.value) return; // bot
     const v = values();
     const body = FIELDS.map(f => `【${f.label}】\n${v[f.name] || '-'}`).join('\n\n');
-    if (!ENDPOINT) {
-      location.href = `mailto:${TO}?subject=${encodeURIComponent(`【ARIS LP】${v.type}：${v.company}`)}&body=${encodeURIComponent(body)}`;
-      return;
-    }
     send.disabled = true; const label = send.innerHTML; send.textContent = '送信中…';
     try {
-      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ source: 'aris-lp', ...v, body }) });
+      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...v, agree: form.agree.checked, website: form.website.value }) });
       const j = await r.json().catch(() => ({}));
-      if (j.error === 'not_configured') { location.href = `mailto:${TO}?subject=${encodeURIComponent(`【ARIS LP】${v.type}：${v.company}`)}&body=${encodeURIComponent(body)}`; send.disabled = false; send.innerHTML = label; return; }
+      if (j.error === 'not_configured') {
+        // メールソフトが無い環境では何も起きないので、先に連絡先を出しておく
+        status.textContent = `メールソフトで送信内容の下書きを開きます。開かない場合は ${TO} または 06-7713-1726 までご連絡ください。`;
+        status.hidden = false;
+        location.href = `mailto:${TO}?subject=${encodeURIComponent(`【ARIS LP】${v.type}：${v.company}`)}&body=${encodeURIComponent(body)}`;
+        send.disabled = false; send.innerHTML = label; return;
+      }
       if (!r.ok || j.ok !== true) throw new Error();
       form.querySelector('.cform-in').hidden = true;
-      form.querySelector('.cdone').hidden = false;
+      const done = form.querySelector('.cdone'); done.hidden = false;
       form.scrollIntoView({ block: 'center' });
+      const h = done.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     } catch {
       status.textContent = `送信できませんでした。時間をおいて再度お試しいただくか、${TO} または 06-7713-1726 までご連絡ください。`;
       status.hidden = false;

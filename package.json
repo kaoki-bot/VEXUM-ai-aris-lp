@@ -1,5 +1,6 @@
 {
   "name": "vexum-aris-lp",
   "private": true,
-  "dependencies": { "nodemailer": "^6.9.16" }
+  "engines": { "node": "24.x" },
+  "dependencies": { "nodemailer": "^10.6.1" }
 }
