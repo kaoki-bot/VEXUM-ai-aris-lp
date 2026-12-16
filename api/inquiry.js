@@ -35,8 +35,9 @@ ${CAL_URL}
 ご不明な点は、このメールにご返信いただくか、下記までお気軽にご連絡ください。
 
 ――――――――――――――――
-株式会社VEXUM　ARIS担当
-contact@vexum-ai.com ／ 06-7713-1726
+株式会社VEXUM
+青木こる／COO
+k.aoki@vexum-ai.com ／ 06-7713-1726
 https://aris.vexum-ai.com
 ――――――――――――――――
 このメールは、ARISのWebサイトから資料をご請求いただいた方に自動でお送りしています。
@@ -121,7 +122,7 @@ module.exports = async (req, res) => {
       const m = replyMail(v);
       autoreply = t.sendMail({
         from: `株式会社VEXUM <${process.env.SMTP_USER}>`,
-        to: v.email, replyTo: process.env.MAIL_TO || 'contact@vexum-ai.com',
+        to: v.email, replyTo: 'k.aoki@vexum-ai.com',
         subject: m.subject, text: m.text,
       }).catch(e => console.error('autoreply', e.message));
     }
