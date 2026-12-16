@@ -548,3 +548,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .anchor{display:block;height:0;scroll-margin-top:80px}
 .price-band b{white-space:nowrap}
 @media (max-width:600px){.price-band .key{width:100%}}
+
+.local-flow{list-style:none;margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;counter-reset:lf}
+.local-flow li{position:relative;counter-increment:lf;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:14px 16px 14px 52px}
+.local-flow li::before{content:counter(lf);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font-family:var(--num);font-weight:600;display:grid;place-items:center;font-size:15px}
+.local-flow b{display:block;font-weight:900;font-size:16px}
+.local-flow span{display:block;font-size:13px;color:#d9e8f7;line-height:1.6;margin-top:2px}
+@media (max-width:760px){.local-flow{grid-template-columns:1fr}}
