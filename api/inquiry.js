@@ -8,8 +8,8 @@
 // どれも未設定なら 503 not_configured を返し、フロントはメール下書きに切り替える。
 const nodemailer = require('nodemailer');
 
-// 資料ダウンロードの方への自動返信（青木さんの文面確認後に AUTO_REPLY を true にして正式採用）
-const AUTO_REPLY = false;
+// 資料ダウンロードの方への自動返信（2026-12-16 青木さん文面確認済み・正式採用）
+const AUTO_REPLY = true;
 const PDF_URL = 'https://aris.vexum-ai.com/assets/aris-pamphlet.pdf';
 const CAL_URL = 'https://calendar.app.google/DiyVmLW9iXKNDu9R8';
 const replyMail = v => ({
