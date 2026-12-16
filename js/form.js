@@ -17,6 +17,10 @@
     { name: 'issues', label: '今 一番困っていること', type: 'select', req: false, options: D.issues }, // 「悩みから探す」と同じ値（data.js の ARIS.worryGuide の k）
   ];
 
+  // QRやHPのリンクに付けた目印（?utm_source=event&utm_campaign=…）を「流入元」として一緒に送る
+  const q = new URLSearchParams(location.search);
+  const source = ['utm_source', 'utm_medium', 'utm_campaign'].map(k => q.get(k)).filter(Boolean).join(' / ').slice(0, 200);
+
   const form = document.getElementById('contact');
   const box = document.getElementById('cfields');
   const status = document.getElementById('cstatus');
@@ -91,7 +95,7 @@
     const body = FIELDS.map(f => `【${f.label}】\n${v[f.name] || '-'}`).join('\n\n');
     send.disabled = true; const label = send.innerHTML; send.textContent = '送信中…';
     try {
-      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...v, agree: form.agree.checked, website: form.website.value }) });
+      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...v, source, agree: form.agree.checked, website: form.website.value }) });
       const j = await r.json().catch(() => ({}));
       if (j.error === 'not_configured') {
         // メールソフトが無い環境では何も起きないので、先に連絡先を出しておく
@@ -103,6 +107,7 @@
       if (!r.ok || j.ok !== true) throw new Error();
       form.querySelector('.cform-in').hidden = true;
       const done = form.querySelector('.cdone'); done.hidden = false;
+      if (v.type === '資料ダウンロード') document.getElementById('cpdf').hidden = false;
       form.scrollIntoView({ block: 'center' });
       const h = done.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     } catch {

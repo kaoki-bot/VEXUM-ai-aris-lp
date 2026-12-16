@@ -1,4 +1,4 @@
-// LPの問い合わせを contact@ へのメールと、SlackのHPチャンネルへ同時に送る。
+// LPの問い合わせを contact@ へのメールと、Googleチャット（使う場合はSlackも）へ同時に送る。
 // 必要な環境変数（Vercelのプロジェクト設定で登録）:
 //   SMTP_USER / SMTP_PASS  … 送信に使うGoogle Workspaceのアカウントとアプリパスワード
 //   SMTP_HOST / SMTP_PORT  … 省略時 smtp.gmail.com / 465
@@ -11,6 +11,7 @@ const nodemailer = require('nodemailer');
 const FIELDS = [
   ['type', '問い合わせ種別'], ['company', '会社名'], ['name', 'お名前'], ['email', 'メールアドレス'],
   ['tel', '電話番号'], ['preferred', 'ご希望日時'], ['issues', '今 一番困っていること'],
+  ['source', '流入元'], // QRやHPのリンクに付けた utm_source / utm_medium / utm_campaign
 ];
 const REQUIRED = ['type', 'company', 'name', 'email', 'tel'];
 const TYPES = ['無料AI診断', '資料ダウンロード'];

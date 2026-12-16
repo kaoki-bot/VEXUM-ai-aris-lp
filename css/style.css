@@ -451,6 +451,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cform .key[disabled]{opacity:.6;pointer-events:none}
 .cstatus{margin-top:14px;font-size:14px;font-weight:700;color:var(--red)}
 .cdone{text-align:center}.cdone p{margin-top:10px;color:#4d6378}
+.key[hidden]{display:none}
 
 .when-row{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px}
 .cf .chips input[type=radio]+span{min-width:9em;text-align:center}
