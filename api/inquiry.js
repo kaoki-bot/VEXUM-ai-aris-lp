@@ -3,8 +3,9 @@
 //   SMTP_USER / SMTP_PASS  … 送信に使うGoogle Workspaceのアカウントとアプリパスワード
 //   SMTP_HOST / SMTP_PORT  … 省略時 smtp.gmail.com / 465
 //   MAIL_TO                … 省略時 contact@vexum-ai.com
-//   SLACK_WEBHOOK_URL      … SlackのHPチャンネルの Incoming Webhook URL
-// どちらも未設定なら 503 not_configured を返し、フロントはメール下書きに切り替える。
+//   GOOGLE_CHAT_WEBHOOK_URL … Googleチャットのスペースの Webhook URL
+//   SLACK_WEBHOOK_URL      … SlackのHPチャンネルの Incoming Webhook URL（使う場合のみ）
+// どれも未設定なら 503 not_configured を返し、フロントはメール下書きに切り替える。
 const nodemailer = require('nodemailer');
 
 const FIELDS = [
@@ -17,6 +18,8 @@ const TYPES = ['無料AI診断', '資料ダウンロード'];
 const EMAIL = /^[^\s@"<>,;:()\\[\]]+@[^\s@"<>,;:()\\[\].]+(\.[^\s@"<>,;:()\\[\].]+)+$/;
 const clean = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500);
 // Slack の mrkdwn で <!channel> や <url|text> を作らせない
+// Googleチャットの <users/all>（全員メンション）や <url|text> を作らせない
+const chatEsc = s => s.replace(/</g, '＜').replace(/>/g, '＞');
 const slackEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // 同じIPからの連投を抑える（関数のインスタンスごとの簡易版。インスタンスが入れ替わると数え直しになる）
@@ -76,7 +79,15 @@ module.exports = async (req, res) => {
       replyTo: v.email, subject, text,
     });
   }
-  // 2) Slack
+  // 2) Googleチャット
+  if (process.env.GOOGLE_CHAT_WEBHOOK_URL) {
+    jobs.chat = fetch(process.env.GOOGLE_CHAT_WEBHOOK_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ text: `🔥 *ARIS LPから問い合わせ*（${chatEsc(v.type)}）\n${chatEsc(lines.join('\n'))}` }),
+      signal: AbortSignal.timeout(5000),
+    }).then(r => { if (!r.ok) throw new Error(`status ${r.status}`); });
+  }
+  // 3) Slack
   if (process.env.SLACK_WEBHOOK_URL) {
     jobs.slack = fetch(process.env.SLACK_WEBHOOK_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
