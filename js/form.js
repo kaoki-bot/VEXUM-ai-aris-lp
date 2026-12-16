@@ -111,4 +111,27 @@
       send.disabled = false; send.innerHTML = label;
     }
   });
+
+  // QRコードなどから #shindan（または #contact）で来たら、無料AI診断を選んだ状態でフォームを出す
+  const jump = (smooth) => {
+    const h = location.hash;
+    if (h !== '#shindan' && h !== '#contact') return;
+    const t = form.querySelector('[name=type][value="無料AI診断"]');
+    if (t && !t.checked) { t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); }
+    form.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+  };
+  // 画像やフォントで高さが変わってもずれないよう、読み込み後にもう一度合わせる
+  if (location.hash === '#shindan' || location.hash === '#contact') {
+    jump(false);
+    window.addEventListener('load', () => jump(false));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => jump(false));
+  }
+  window.addEventListener('hashchange', () => jump(true));
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href="#shindan"]');
+    if (!a) return;
+    e.preventDefault();
+    if (location.hash === '#shindan') jump(true); else location.hash = 'shindan';
+  });
+
 }
