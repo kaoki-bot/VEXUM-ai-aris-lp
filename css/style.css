@@ -308,13 +308,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:860px){.stairs{grid-template-columns:1fr}.stair{min-height:0!important;border-radius:16px;border-bottom:1px solid var(--line)}.stair::after{display:none}.next{grid-template-columns:1fr}}
 
 /* NUMBERS */
-.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:10px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:10px}
 .num{padding:24px 20px;border-left:1px solid rgba(255,255,255,.18)}
 .num:first-child{border-left:0}
 .num .l{font-size:13px;font-weight:700;color:#bcd2e6}
 .num .v{font-family:var(--num);font-weight:600;font-size:clamp(52px,6.4vw,88px);line-height:1;margin-top:6px;color:#fff}
 .num .v small{font-family:var(--jp);font-size:.3em;font-weight:900;margin-left:4px}
-@media (max-width:760px){.nums{grid-template-columns:1fr 1fr}.num:nth-child(3){border-left:0}}
+@media (max-width:760px){.nums{grid-template-columns:1fr}.num{border-left:0;border-top:1px solid rgba(255,255,255,.18);padding:16px 4px}.num:first-child{border-top:0}}
 
 /* clients marquee */
 .clients{margin-top:40px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
@@ -555,3 +555,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .local-flow b{display:block;font-weight:900;font-size:16px}
 .local-flow span{display:block;font-size:13px;color:#d9e8f7;line-height:1.6;margin-top:2px}
 @media (max-width:760px){.local-flow{grid-template-columns:1fr}}
+
+.pb-copy{flex:1;min-width:16em}
+.price-band b.pb-t{display:block;white-space:normal;font-size:clamp(20px,2.2vw,28px);line-height:1.45}
+.pb-s{display:block;margin-top:4px;font-size:14px;color:#4d6378;font-weight:700}
