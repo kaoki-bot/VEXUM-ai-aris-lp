@@ -560,3 +560,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pb-copy{flex:1;min-width:16em}
 .price-band b.pb-t{display:block;white-space:normal;font-size:clamp(20px,2.2vw,28px);line-height:1.45}
 .pb-s{display:block;margin-top:4px;font-size:14px;color:#4d6378;font-weight:700}
+
+.cdl{margin-top:20px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.cdl .key{min-width:min(100%,22em)}

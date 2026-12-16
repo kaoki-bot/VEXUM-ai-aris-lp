@@ -8,6 +8,42 @@
 // どれも未設定なら 503 not_configured を返し、フロントはメール下書きに切り替える。
 const nodemailer = require('nodemailer');
 
+// 資料ダウンロードの方への自動返信（青木さんの文面確認後に AUTO_REPLY を true にして正式採用）
+const AUTO_REPLY = false;
+const PDF_URL = 'https://aris.vexum-ai.com/assets/aris-pamphlet.pdf';
+const CAL_URL = 'https://calendar.app.google/DiyVmLW9iXKNDu9R8';
+const replyMail = v => ({
+  subject: '【VEXUM】ARISの資料と、無料AI診断のご案内',
+  text: `${v.company}
+${v.name} 様
+
+このたびは、ARISの資料をご請求いただきありがとうございます。
+株式会社VEXUMです。
+
+ご請求いただいた資料は、以下からご覧いただけます。
+▼ ARIS 資料（PDF）
+${PDF_URL}
+
+ARISは、VEXUMが地域で採用・育成したAI人材が御社の現場に入り、
+業務の見直しからAIの実装・定着までを支援するサービスです。
+
+資料をご覧いただき、御社の業務でどこから手をつけられるか知りたい場合は、
+無料AI診断で一緒に整理します。以下からご都合のよい日時をお選びください。
+▼ 日程調整（無料AI診断）
+${CAL_URL}
+
+ご不明な点は、このメールにご返信いただくか、下記までお気軽にご連絡ください。
+
+――――――――――――――――
+株式会社VEXUM　ARIS担当
+contact@vexum-ai.com ／ 06-7713-1726
+https://aris.vexum-ai.com
+――――――――――――――――
+このメールは、ARISのWebサイトから資料をご請求いただいた方に自動でお送りしています。
+`,
+});
+
+
 const FIELDS = [
   ['type', '問い合わせ種別'], ['company', '会社名'], ['name', 'お名前'], ['email', 'メールアドレス'],
   ['tel', '電話番号'], ['preferred', 'ご希望日時'], ['issues', '今 一番困っていること'],
@@ -65,6 +101,7 @@ module.exports = async (req, res) => {
   const text = `ARISのLPから問い合わせがありました（${when}）\n\n${lines.join('\n')}\n`;
 
   const jobs = {};
+  let autoreply = null;
   // 1) メール
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     const port = Number(process.env.SMTP_PORT || 465);
@@ -79,6 +116,15 @@ module.exports = async (req, res) => {
       to: process.env.MAIL_TO || 'contact@vexum-ai.com',
       replyTo: v.email, subject, text,
     });
+    // 資料ダウンロードの方へ、資料と日程調整リンクを自動返信（通知の成否には含めない）
+    if (AUTO_REPLY && v.type === '資料ダウンロード') {
+      const m = replyMail(v);
+      autoreply = t.sendMail({
+        from: `株式会社VEXUM <${process.env.SMTP_USER}>`,
+        to: v.email, replyTo: process.env.MAIL_TO || 'contact@vexum-ai.com',
+        subject: m.subject, text: m.text,
+      }).catch(e => console.error('autoreply', e.message));
+    }
   }
   // 2) Googleチャット
   if (process.env.GOOGLE_CHAT_WEBHOOK_URL) {
@@ -102,6 +148,7 @@ module.exports = async (req, res) => {
   const settled = await Promise.allSettled(Object.values(jobs));
   settled.forEach((s, i) => { if (s.status === 'rejected') console.error(names[i], s.reason?.message || s.reason); });
   const ok = settled.some(s => s.status === 'fulfilled');
+  if (autoreply) await autoreply; // 応答前に送り終える（失敗はログのみ）
   if (!ok) console.error('inquiry not delivered', { configured: names });
   return res.status(ok ? 200 : 500).json({ ok });
 };

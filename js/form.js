@@ -107,7 +107,7 @@
       if (!r.ok || j.ok !== true) throw new Error();
       form.querySelector('.cform-in').hidden = true;
       const done = form.querySelector('.cdone'); done.hidden = false;
-      if (v.type === '資料ダウンロード') document.getElementById('cpdf').hidden = false;
+      if (v.type === '資料ダウンロード') document.getElementById('cdl').hidden = false;
       form.scrollIntoView({ block: 'center' });
       const h = done.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     } catch {
